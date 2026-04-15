@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Login</title>
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", sans-serif;
+      background: #e5e7eb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .card {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      width: 320px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+      animation: pop 0.4s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    input {
+      width: 100%;
+      height: 45px;              
+      padding: 12px;
+      box-sizing: border-box;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      margin-bottom: 15px;
+    }
+
+    input:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 2px rgba(59,130,246,0.2);
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      filter: brightness(1.1);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .error {
+      color: red;
+      text-align: center;
+      margin-bottom: 10px;
+      display: none;
+    }
+
+        /* PASSWORD WRAPPER */
+    .password-wrapper {
+      position: relative;
+      margin-bottom: 15px;
+    }
+
+    /* INPUT FIX */
+    .password-wrapper input {
+      width: 100%;
+      height: 45px;
+      padding: 0 45px 0 12px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      box-sizing: border-box;
+
+      font-size: 14px;
+
+      display: flex;
+      align-items: center;   /* 🔥 TRUE vertical center */
+    }
+
+    /* ICON FIX */
+    .toggle-password {
+      position: absolute;
+      right: 12px;
+      top: 0;
+      height: 45px;          /* match input height */
+
+      display: flex;
+      align-items: center;   /* 🔥 PERFECT alignment */
+
+      cursor: pointer;
+      color: #666;
+    }
+
+    .toggle-password i {
+      font-size: 16px;
+    }
+
+    /* REMEMBER ME */
+    .remember {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 15px;
+    }
+
+    .remember input {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .remember label {
+      font-size: 14px;
+      color: #374151;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    @keyframes pop {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="card">
+  <h2> AccessHub Login</h2>
+
+  <div id="errorMsg" class="error"></div>
+
+  <input id="email" type="email" placeholder="Enter email">
+
+  <div class="password-wrapper">
+    <input id="password" type="password" placeholder="Enter password">
+    <span class="toggle-password" onclick="togglePassword()">
+      <i class="fa fa-eye"></i>
+    </span>
+  </div>
+
+  <!-- ✅ FIXED POSITION -->
+  <div class="remember">
+    <input type="checkbox" id="rememberMe">
+    <label for="rememberMe">Remember Me</label>
+  </div>
+
+  <button id="loginBtn" onclick="login()">Login</button>
+</div>
+
+<script>
+function showError(message) {
+  const errorBox = document.getElementById("errorMsg");
+  errorBox.innerText = message;
+  errorBox.style.display = "block";
+}
+
+function login() {
+  const btn = document.getElementById("loginBtn");
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value.trim();
+  const remember = document.getElementById("rememberMe").checked;
+
+  if (!email || !password) {
+    showError("Please fill all fields");
+    return;
+  }
+
+  btn.innerText = "Logging in...";
+  btn.disabled = true;
+
+  fetch("http://localhost:3000/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password })
+  })
+  .then(res => res.json())
+  .then(data => {
+
+    btn.innerText = "Login";
+    btn.disabled = false;
+
+    if (!data.token) {
+      showError(data.message || "Invalid credentials");
+      return;
+    }
+
+    // ✅ REMEMBER ME LOGIC
+    if (remember) {
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data.user));
+    } else {
+      sessionStorage.setItem("token", data.token);
+      sessionStorage.setItem("user", JSON.stringify(data.user));
+    }
+
+    // ✅ REDIRECT
+    if (data.user.role === "admin") {
+      window.location.href = "admin.html";
+    } else {
+      window.location.href = "index.html";
+    }
+
+  })
+  .catch(() => {
+    btn.innerText = "Login";
+    btn.disabled = false;
+    showError("Server error");
+  });
+}
+
+// PASSWORD TOGGLE
+function togglePassword() {
+  const pass = document.getElementById("password");
+  const icon = document.querySelector(".toggle-password i");
+
+  if (pass.type === "password") {
+    pass.type = "text";
+    icon.classList.replace("fa-eye", "fa-eye-slash");
+  } else {
+    pass.type = "password";
+    icon.classList.replace("fa-eye-slash", "fa-eye");
+  }
+}
+
+// ENTER KEY
+document.getElementById("email").addEventListener("keydown", function(e) {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    if (!this.value.trim()) return showError("Please enter email first");
+    document.getElementById("password").focus();
+  }
+});
+
+document.getElementById("password").addEventListener("keydown", function(e) {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    if (!this.value.trim()) return showError("Please enter password");
+    login();
+  }
+});
+
+// CLEAR ERROR ON INPUT
+document.getElementById("email").addEventListener("input", () => {
+  document.getElementById("errorMsg").style.display = "none";
+});
+document.getElementById("password").addEventListener("input", () => {
+  document.getElementById("errorMsg").style.display = "none";
+});
+
+// AUTO LOAD REMEMBERED EMAIL
+document.addEventListener("DOMContentLoaded", () => {
+  const savedUser = localStorage.getItem("user");
+
+  if (savedUser) {
+    const user = JSON.parse(savedUser);
+    document.getElementById("email").value = user.email;
+    document.getElementById("rememberMe").checked = true;
+  }
+});
+</script>
+
+</body>
+</html>
